@@ -9,18 +9,24 @@
         android:id="@+id/tvTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textStyle="bold"
-        android:textSize="15sp" />
+        android:fontFamily="monospace"
+        android:textColor="@color/neon_cyan"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tvDetail"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:textColor="@color/text_main"
         android:textSize="12sp" />
 
     <TextView
         android:id="@+id/tvCoords"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:textColor="@color/neon_green"
         android:textSize="11sp" />
 </LinearLayout>

@@ -5,17 +5,84 @@
     android:orientation="vertical"
     android:padding="12dp">
 
+    <TextView
+        style="@style/NeonTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="WARD//DRIVE"
+        android:textSize="26sp" />
+
+    <!-- Stats row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:layout_marginTop="10dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:background="@drawable/bg_panel"
+            android:padding="10dp">
+            <TextView style="@style/StatLabel" android:text="WI-FI" />
+            <TextView android:id="@+id/statWifi" style="@style/StatValue" android:text="0" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_panel"
+            android:padding="10dp">
+            <TextView style="@style/StatLabel" android:text="BLE" />
+            <TextView android:id="@+id/statBle" style="@style/StatValue" android:text="0" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_panel"
+            android:padding="10dp">
+            <TextView style="@style/StatLabel" android:text="TRACK" />
+            <TextView android:id="@+id/statTrack" style="@style/StatValue" android:text="0" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_panel"
+            android:padding="10dp">
+            <TextView style="@style/StatLabel" android:text="DIST" />
+            <TextView android:id="@+id/statDist" style="@style/StatValue" android:text="0.00" android:textSize="17sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Controls -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="10dp">
 
         <Button
             android:id="@+id/btnToggle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Start scan" />
+            android:layout_weight="2"
+            android:background="@drawable/bg_btn_primary"
+            android:text="START"
+            android:textColor="@color/bg_dark"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnMap"
@@ -23,7 +90,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
-            android:text="Map" />
+            android:background="@drawable/bg_btn_ghost"
+            android:text="MAP"
+            android:textColor="@color/neon_cyan" />
     </LinearLayout>
 
     <LinearLayout
@@ -37,7 +106,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="GPX" />
+            android:background="@drawable/bg_btn_ghost"
+            android:text="GPX"
+            android:textColor="@color/neon_green"
+            android:textSize="12sp" />
 
         <Button
             android:id="@+id/btnExportKml"
@@ -45,7 +117,10 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
-            android:text="KML" />
+            android:background="@drawable/bg_btn_ghost"
+            android:text="KML"
+            android:textColor="@color/neon_green"
+            android:textSize="12sp" />
 
         <Button
             android:id="@+id/btnExportCsv"
@@ -53,55 +128,61 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
-            android:text="CSV" />
+            android:background="@drawable/bg_btn_ghost"
+            android:text="CSV"
+            android:textColor="@color/neon_green"
+            android:textSize="12sp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvStats"
+    <!-- Tab selector -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Wi-Fi: 0 | BLE: 0 | Track: 0" />
+        android:orientation="horizontal"
+        android:layout_marginTop="10dp">
 
-    <TabHost
-        android:id="@android:id/tabhost"
+        <Button
+            android:id="@+id/tabWifi"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="WI-FI"
+            android:textColor="@color/neon_cyan" />
+
+        <Button
+            android:id="@+id/tabBle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="BLE"
+            android:textColor="@color/text_dim" />
+
+        <Button
+            android:id="@+id/tabTrack"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="TRACK"
+            android:textColor="@color/text_dim" />
+    </LinearLayout>
+
+    <!-- Chart -->
+    <com.example.wardrive.ui.BarChartView
+        android:id="@+id/chart"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_panel" />
+
+    <!-- List -->
+    <ListView
+        android:id="@+id/list"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="8dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
-
-            <TabWidget
-                android:id="@android:id/tabs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <FrameLayout
-                android:id="@android:id/tabcontent"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent">
-
-                <ListView
-                    android:id="@+id/listWifi"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-
-                <ListView
-                    android:id="@+id/listBle"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:visibility="gone" />
-
-                <ListView
-                    android:id="@+id/listTrack"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:visibility="gone" />
-            </FrameLayout>
-        </LinearLayout>
-    </TabHost>
+        android:layout_marginTop="8dp"
+        android:divider="#1B2B3A"
+        android:dividerHeight="1dp" />
 </LinearLayout>

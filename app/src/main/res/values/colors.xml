@@ -1,3 +1,12 @@
 <resources>
-    <color name="ic_launcher_background">#1565C0</color>
+    <color name="ic_launcher_background">#00B0FF</color>
+    <color name="neon_cyan">#00F0FF</color>
+    <color name="neon_magenta">#FF2E88</color>
+    <color name="neon_green">#39FF13</color>
+    <color name="neon_amber">#FFB000</color>
+    <color name="bg_dark">#070B12</color>
+    <color name="panel">#0D1420</color>
+    <color name="panel_border">#1B2B3A</color>
+    <color name="text_dim">#5B7290</color>
+    <color name="text_main">#D7E6F5</color>
 </resources>

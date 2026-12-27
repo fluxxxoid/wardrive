@@ -2,6 +2,7 @@ package com.example.wardrive.ui
 
 import android.graphics.Color
 import android.os.Bundle
+import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -15,7 +16,9 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Overlay
 import org.osmdroid.views.overlay.Polyline
+import kotlin.math.roundToInt
 
 class MapActivity : AppCompatActivity() {
 
@@ -37,19 +40,40 @@ class MapActivity : AppCompatActivity() {
     private lateinit var mapView: MapView
     private lateinit var dao: com.example.wardrive.data.WardriveDao
 
+    private val dotOverlays = mutableListOf<Overlay>()
+    private var heatOverlay: HeatmapOverlay? = null
+    private var trackOverlay: Polyline? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_map)
 
         Configuration.getInstance().load(this, getSharedPreferences("osmdroid", MODE_PRIVATE))
-        Configuration.getInstance().userAgentValue = packageName
+        Configuration.getInstance().userAgentValue = "${packageName}/1.0 (wardrive)"
 
         mapView = findViewById(R.id.map)
         mapView.setTileSource(cartoVoyager)
         mapView.setMultiTouchControls(true)
 
+        findViewById<Button>(R.id.btnHeat).setOnClickListener { toggle(it as Button, heatOverlay) }
+        findViewById<Button>(R.id.btnDots).setOnClickListener {
+            val on = (it as Button).tag != "on"
+            it.tag = if (on) "on" else "off"
+            dotOverlays.forEach { o -> o.isEnabled = on }
+            mapView.invalidate()
+        }
+        findViewById<Button>(R.id.btnTrack).setOnClickListener { toggle(it as Button, trackOverlay) }
+
         dao = WardriveDatabase.get(this).dao()
         loadData()
+    }
+
+    private fun toggle(btn: Button, overlay: Overlay?) {
+        if (overlay == null) return
+        val on = btn.tag != "on"
+        btn.tag = if (on) "on" else "off"
+        overlay.isEnabled = on
+        mapView.invalidate()
     }
 
     private fun loadData() {
@@ -65,7 +89,7 @@ class MapActivity : AppCompatActivity() {
                 .values.forEach { group ->
                     val s = group.first()
                     addMarker(s.latitude!!, s.longitude!!, s.ssid ?: s.bssid ?: "Wi-Fi",
-                        "Wi-Fi • RSSI ${s.rssi} • ${s.frequency} MHz • seen ×${group.size} • ${s.capabilities ?: ""}",
+                        "Wi-Fi • RSSI ${s.rssi} • ${band(s.frequency)} ${s.frequency} MHz • ${sec(s.capabilities)} • seen ×${group.size}",
                         wifiIcon)
                 }
             ble.groupBy { it.address ?: it.id.toString() }
@@ -76,12 +100,31 @@ class MapActivity : AppCompatActivity() {
                         bleIcon)
                 }
 
+            // heatmap: strongest RSSI per ~11m grid cell to keep it light
+            val heatCells = HashMap<Long, Pair<GeoPoint, Int>>()
+            (wifi.map { WifiHeat(it.latitude!!, it.longitude!!, it.rssi) } +
+             ble.map { WifiHeat(it.latitude!!, it.longitude!!, it.rssi) })
+                .forEach { h ->
+                    val key = (h.lat * 90000).roundToInt().toLong() * 1_000_000 +
+                              (h.lon * 90000).roundToInt().toLong()
+                    val prev = heatCells[key]
+                    if (prev == null || h.rssi > prev.second) {
+                        heatCells[key] = GeoPoint(h.lat, h.lon) to h.rssi
+                    }
+                }
+            if (heatCells.isNotEmpty()) {
+                heatOverlay = HeatmapOverlay(heatCells.values.toList())
+                heatOverlay!!.isEnabled = false
+                mapView.overlays.add(heatOverlay)
+            }
+
             if (track.size > 1) {
                 val line = Polyline()
-                line.outlinePaint.color = Color.RED
-                line.outlinePaint.strokeWidth = 8f
+                line.outlinePaint.color = Color.parseColor("#39FF13")
+                line.outlinePaint.strokeWidth = 10f
                 track.forEach { line.addPoint(GeoPoint(it.latitude, it.longitude)) }
                 mapView.overlays.add(line)
+                trackOverlay = line
             }
 
             val points = mutableListOf<GeoPoint>()
@@ -98,6 +141,26 @@ class MapActivity : AppCompatActivity() {
         }
     }
 
+    private data class WifiHeat(val lat: Double, val lon: Double, val rssi: Int)
+
+    private fun band(freq: Int) = when {
+        freq in 2400..2500 -> "2.4G"
+        freq in 4900..5950 -> "5G"
+        freq in 5925..7125 -> "6G"
+        else -> "?"
+    }
+
+    private fun sec(caps: String?): String {
+        if (caps.isNullOrEmpty()) return "OPEN"
+        return when {
+            caps.contains("WPA3") || caps.contains("SAE") -> "WPA3"
+            caps.contains("WPA2") || caps.contains("RSN") -> "WPA2"
+            caps.contains("WPA") -> "WPA"
+            caps.contains("WEP") -> "WEP"
+            else -> "OPEN?"
+        }
+    }
+
     private fun addMarker(lat: Double, lon: Double, title: String, snippet: String, icon: android.graphics.drawable.Drawable?) {
         val marker = Marker(mapView)
         marker.position = GeoPoint(lat, lon)
@@ -105,6 +168,7 @@ class MapActivity : AppCompatActivity() {
         marker.snippet = snippet
         marker.icon = icon
         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+        dotOverlays.add(marker)
         mapView.overlays.add(marker)
     }
 
