@@ -10,16 +10,15 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.wifi.ScanResult as WifiScanResult
 import android.net.wifi.WifiManager
-import android.net.wifi.WifiManager.ScanListener
-import android.net.wifi.WifiManager.ScanResults
 import android.os.Build
-import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import androidx.core.app.NotificationCompat
@@ -40,9 +39,10 @@ import com.google.android.gms.tasks.Tasks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -65,6 +65,16 @@ class ScanService : Service() {
 
     private val wifiBatch = ConcurrentLinkedQueue<WifiScan>()
     private val bleBatch = ConcurrentLinkedQueue<BleDevice>()
+
+    // Fresh Wi-Fi scan results arrive via SCAN_RESULTS_AVAILABLE_ACTION broadcast.
+    private val wifiScanChannel = Channel<List<WifiScanResult>?>(Channel.UNBOUNDED)
+    private val wifiReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent?) {
+            if (intent?.action == WifiManager.SCAN_RESULTS_AVAILABLE_ACTION) {
+                wifiScanChannel.trySend(wifiManager?.scanResults)
+            }
+        }
+    }
 
     private val lastWifiSeen = ConcurrentHashMap<String, Long>()
     private val lastBleSeen = ConcurrentHashMap<String, Long>()
@@ -107,6 +117,8 @@ class ScanService : Service() {
         fusedLocation = LocationServices.getFusedLocationProviderClient(this)
         wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         bluetoothAdapter = (getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+        val filter = IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
+        applicationContext.registerReceiver(wifiReceiver, filter)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -188,33 +200,15 @@ class ScanService : Service() {
         val wm = wifiManager ?: return emptyList()
         if (!hasPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)) return emptyList()
 
-        // startScan() is asynchronous: read fresh results via ScanListener instead of
-        // the stale scanResults cache that lags one full scan cycle behind.
-        val results: ScanResults? = suspendCancellableCoroutine { cont ->
-            val listener = object : ScanListener {
-                override fun onSuccess(results: ScanResults?) {
-                    cont.resume(results)
-                }
-                override fun onFailure() {
-                    cont.resume(null)
-                }
-            }
-            cont.invokeOnCancellation {
-                try { wm.unregisterScanListener(listener) } catch (_: Exception) {}
-            }
-            wm.registerScanListener(listener, Handler(Looper.getMainLooper()))
-            try {
-                wm.startScan()
-            } catch (e: Exception) {
-                try { wm.unregisterScanListener(listener) } catch (_: Exception) {}
-                cont.resume(null)
-            }
-        }
+        // Очистить канал от старых трансляций, запросить новый скан и дождаться свежих результатов.
+        while (wifiScanChannel.poll() != null) {}
+        wm.startScan()
+        val results: List<WifiScanResult>? = withTimeoutOrNull(5000) { wifiScanChannel.receive() }
 
         val now = System.currentTimeMillis()
         val loc = lastLocation ?: lastKnownLocation()
         val out = mutableListOf<WifiScan>()
-        (results?.scanResults ?: emptyList()).forEach { r ->
+        (results ?: emptyList()).forEach { r ->
             val key = r.BSSID ?: r.SSID ?: return@forEach
             val prev = lastWifiSeen[key]
             if (prev != null && now - prev < dedupeMs) return@forEach
@@ -304,6 +298,7 @@ class ScanService : Service() {
     override fun onDestroy() {
         scanning = false
         try {
+            applicationContext.unregisterReceiver(wifiReceiver)
             bleScanner?.stopScan(bleCallback)
             fusedLocation.removeLocationUpdates(locationCallback)
         } catch (_: Exception) {}
