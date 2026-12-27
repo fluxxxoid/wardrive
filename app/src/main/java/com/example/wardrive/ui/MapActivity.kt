@@ -9,14 +9,30 @@ import com.example.wardrive.R
 import com.example.wardrive.data.WardriveDatabase
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
 class MapActivity : AppCompatActivity() {
+
+    // Carto basemaps (OSM data, allows app usage) — official OSM tiles block apps with 403
+    private val cartoVoyager = object : OnlineTileSourceBase(
+        "Carto Voyager", 0, 20, 256, ".png",
+        arrayOf("a", "b", "c", "d"),
+        "© OpenStreetMap contributors © CARTO"
+    ) {
+        override fun getTileURLString(pMapTileIndex: Long): String {
+            val zoom = MapTileIndex.getZoom(pMapTileIndex)
+            val x = MapTileIndex.getX(pMapTileIndex)
+            val y = MapTileIndex.getY(pMapTileIndex)
+            val server = servers[Math.floorMod(x * 31 + y, servers.size)]
+            return "https://$server.basemaps.cartocdn.com/rastertiles/voyager/$zoom/$x/$y.png"
+        }
+    }
 
     private lateinit var mapView: MapView
     private lateinit var dao: com.example.wardrive.data.WardriveDao
@@ -29,7 +45,7 @@ class MapActivity : AppCompatActivity() {
         Configuration.getInstance().userAgentValue = packageName
 
         mapView = findViewById(R.id.map)
-        mapView.setTileSource(TileSourceFactory.MAPNIK)
+        mapView.setTileSource(cartoVoyager)
         mapView.setMultiTouchControls(true)
 
         dao = WardriveDatabase.get(this).dao()
