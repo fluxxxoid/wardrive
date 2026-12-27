@@ -1,6 +1,7 @@
 package com.example.wardrive.ui
 
 import android.Manifest
+import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +21,7 @@ import com.example.wardrive.scan.ScanService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -43,7 +45,6 @@ class MainActivity : AppCompatActivity() {
     private var wifiItems = emptyList<WifiScan>()
     private var bleItems = emptyList<com.example.wardrive.data.BleDevice>()
     private var trackItems = emptyList<com.example.wardrive.data.TrackPoint>()
-
     private val timeFmt = SimpleDateFormat("HH:mm:ss", Locale.US)
 
     private val requestPermissions =
@@ -128,6 +129,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnExportGpx).setOnClickListener { export("gpx") }
         findViewById<Button>(R.id.btnExportKml).setOnClickListener { export("kml") }
         findViewById<Button>(R.id.btnExportCsv).setOnClickListener { export("csv") }
+        findViewById<Button>(R.id.btnClear).setOnClickListener { confirmClear() }
 
         findViewById<Button>(R.id.tabWifi).setOnClickListener { selectTab(Tab.WIFI) }
         findViewById<Button>(R.id.tabBle).setOnClickListener { selectTab(Tab.BLE) }
@@ -198,6 +200,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun confirmClear() {
+        AlertDialog.Builder(this)
+            .setTitle("CLEAR DATABASE")
+            .setMessage("Удалить все Wi-Fi, BLE и трек-записи? Действие необратимо.")
+            .setPositiveButton("DELETE") { _, _ -> clearData() }
+            .setNegativeButton("CANCEL", null)
+            .show()
+    }
+
+    private fun clearData() {
+        lifecycleScope.launch {
+            dao.clearWifi()
+            dao.clearBle()
+            dao.clearTrack()
+            refreshLists()
+            Toast.makeText(this, "Database cleared", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun computeDbSizeKb(): Long {
+        val dbFile = File(databasePath("wardrive.db").absolutePath)
+        return if (dbFile.exists()) dbFile.length() / 1024 else 0
+    }
+
     private fun export(format: String) {
         val name = "wardrive-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.$format"
         pendingExportFormat = format
@@ -216,6 +242,7 @@ class MainActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.statBle).text = "${dao.bleCount()}"
             findViewById<TextView>(R.id.statTrack).text = "${trackItems.size}"
             findViewById<TextView>(R.id.statDist).text = "%.2f".format(trackDistanceKm(trackItems))
+            findViewById<TextView>(R.id.statDb).text = "DB: ${computeDbSizeKb()} KB"
 
             renderList()
             renderChart()

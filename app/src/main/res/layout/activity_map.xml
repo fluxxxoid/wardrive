@@ -43,5 +43,15 @@
             android:text="TRACK"
             android:textColor="@color/neon_green"
             android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnRefresh"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_btn_ghost"
+            android:text="REFRESH"
+            android:textColor="@color/neon_cyan"
+            android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>

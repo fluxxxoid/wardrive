@@ -81,9 +81,22 @@ class MapActivity : AppCompatActivity() {
             mapView.invalidate()
         }
         findViewById<Button>(R.id.btnTrack).setOnClickListener { toggle(it as Button, trackOverlay) }
+        findViewById<Button>(R.id.btnRefresh).setOnClickListener {
+            clearOverlays()
+            loadData()
+        }
 
         dao = WardriveDatabase.get(this).dao()
         loadData()
+    }
+
+    private fun clearOverlays() {
+        dotOverlays.forEach { mapView.overlays.remove(it) }
+        dotOverlays.clear()
+        heatOverlays.forEach { mapView.overlays.remove(it) }
+        heatOverlays.clear()
+        trackOverlay?.let { mapView.overlays.remove(it) }
+        trackOverlay = null
     }
 
     private fun toggle(btn: Button, overlay: Overlay?) {
