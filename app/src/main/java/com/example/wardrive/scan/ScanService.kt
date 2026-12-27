@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 
 class ScanService : Service() {
@@ -58,6 +59,10 @@ class ScanService : Service() {
 
     private val wifiBatch = ConcurrentLinkedQueue<WifiScan>()
     private val bleBatch = ConcurrentLinkedQueue<BleDevice>()
+
+    private val lastWifiSeen = ConcurrentHashMap<String, Long>()
+    private val lastBleSeen = ConcurrentHashMap<String, Long>()
+    private const val DEDUPE_MS = 60_000L
 
     private val bleCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -181,6 +186,10 @@ class ScanService : Service() {
         val now = System.currentTimeMillis()
         val loc = lastLocation
         results.forEach { r ->
+            val key = r.BSSID ?: r.SSID ?: return@forEach
+            val prev = lastWifiSeen[key]
+            if (prev != null && now - prev < DEDUPE_MS) return@forEach
+            lastWifiSeen[key] = now
             wifiBatch.add(
                 WifiScan(
                     timestamp = now,
@@ -220,6 +229,11 @@ class ScanService : Service() {
     private fun enqueueBle(result: ScanResult) {
         val record = result.scanRecord
         val loc = lastLocation
+        val now = System.currentTimeMillis()
+        val key = result.device.address ?: return
+        val prev = lastBleSeen[key]
+        if (prev != null && now - prev < DEDUPE_MS) return
+        lastBleSeen[key] = now
         bleBatch.add(
             BleDevice(
                 timestamp = System.currentTimeMillis(),

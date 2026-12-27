@@ -3,6 +3,7 @@ package com.example.wardrive.ui
 import android.graphics.Color
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.wardrive.R
 import com.example.wardrive.data.WardriveDatabase
@@ -41,14 +42,23 @@ class MapActivity : AppCompatActivity() {
             val ble = dao.allBleWithLocation()
             val track = dao.allTrackPoints()
 
-            wifi.forEach { s ->
-                addMarker(s.latitude!!, s.longitude!!, s.ssid ?: s.bssid ?: "Wi-Fi",
-                    "Wi-Fi • RSSI ${s.rssi} • ${s.frequency} MHz • ${s.capabilities ?: ""}")
-            }
-            ble.forEach { d ->
-                addMarker(d.latitude!!, d.longitude!!, d.name ?: d.address ?: "BLE",
-                    "BLE • RSSI ${d.rssi} • ${d.serviceUuids ?: ""}")
-            }
+            val wifiIcon = ContextCompat.getDrawable(this, R.drawable.ic_marker_wifi)
+            val bleIcon = ContextCompat.getDrawable(this, R.drawable.ic_marker_ble)
+
+            wifi.groupBy { it.bssid ?: it.ssid ?: it.id.toString() }
+                .values.forEach { group ->
+                    val s = group.first()
+                    addMarker(s.latitude!!, s.longitude!!, s.ssid ?: s.bssid ?: "Wi-Fi",
+                        "Wi-Fi • RSSI ${s.rssi} • ${s.frequency} MHz • seen ×${group.size} • ${s.capabilities ?: ""}",
+                        wifiIcon)
+                }
+            ble.groupBy { it.address ?: it.id.toString() }
+                .values.forEach { group ->
+                    val d = group.first()
+                    addMarker(d.latitude!!, d.longitude!!, d.name ?: d.address ?: "BLE",
+                        "BLE • RSSI ${d.rssi} • seen ×${group.size} • ${d.serviceUuids ?: ""}",
+                        bleIcon)
+                }
 
             if (track.size > 1) {
                 val line = Polyline()
@@ -72,12 +82,13 @@ class MapActivity : AppCompatActivity() {
         }
     }
 
-    private fun addMarker(lat: Double, lon: Double, title: String, snippet: String) {
+    private fun addMarker(lat: Double, lon: Double, title: String, snippet: String, icon: android.graphics.drawable.Drawable?) {
         val marker = Marker(mapView)
         marker.position = GeoPoint(lat, lon)
         marker.title = title
         marker.snippet = snippet
-        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+        marker.icon = icon
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
         mapView.overlays.add(marker)
     }
 

@@ -173,26 +173,30 @@ class MainActivity : AppCompatActivity() {
             val track = dao.allTrackPoints()
 
             wifiAdapter.clear()
-            wifi.forEach { s ->
-                wifiAdapter.add(
-                    ScanItem(
-                        title = s.ssid ?: s.bssid ?: "hidden",
-                        detail = "BSSID ${s.bssid ?: "?"} • RSSI ${s.rssi} • ${s.frequency} MHz • ${s.capabilities ?: ""}",
-                        coords = coords(s.latitude, s.longitude, s.altitude)
+            wifi.groupBy { it.bssid ?: it.ssid ?: it.id.toString() }
+                .values.map { it.first() to it.size }
+                .forEach { (s, count) ->
+                    wifiAdapter.add(
+                        ScanItem(
+                            title = (s.ssid ?: s.bssid ?: "hidden") + if (count > 1) "  ×$count" else "",
+                            detail = "BSSID ${s.bssid ?: "?"} • RSSI ${s.rssi} • ${s.frequency} MHz • ${s.capabilities ?: ""}",
+                            coords = coords(s.latitude, s.longitude, s.altitude)
+                        )
                     )
-                )
-            }
+                }
 
             bleAdapter.clear()
-            ble.forEach { d ->
-                bleAdapter.add(
-                    ScanItem(
-                        title = d.name ?: d.address ?: "BLE device",
-                        detail = "${d.address ?: "?"} • RSSI ${d.rssi} • ${d.serviceUuids ?: ""}",
-                        coords = coords(d.latitude, d.longitude, d.altitude)
+            ble.groupBy { it.address ?: it.id.toString() }
+                .values.map { it.first() to it.size }
+                .forEach { (d, count) ->
+                    bleAdapter.add(
+                        ScanItem(
+                            title = (d.name ?: d.address ?: "BLE device") + if (count > 1) "  ×$count" else "",
+                            detail = "${d.address ?: "?"} • RSSI ${d.rssi} • ${d.serviceUuids ?: ""}",
+                            coords = coords(d.latitude, d.longitude, d.altitude)
+                        )
                     )
-                )
-            }
+                }
 
             trackAdapter.clear()
             track.takeLast(500).forEach { p ->
