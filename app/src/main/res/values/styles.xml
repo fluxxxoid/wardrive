@@ -10,21 +10,21 @@
         <item name="android:windowBackground">@color/bg_dark</item>
     </style>
 
-    <style name="NeonTitle" parent="">
+    <style name="NeonTitle">
         <item name="android:fontFamily">monospace</item>
         <item name="android:textColor">@color/neon_cyan</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0.15</item>
     </style>
 
-    <style name="StatLabel" parent="">
+    <style name="StatLabel">
         <item name="android:fontFamily">monospace</item>
         <item name="android:textColor">@color/text_dim</item>
         <item name="android:textSize">11sp</item>
         <item name="android:letterSpacing">0.1</item>
     </style>
 
-    <style name="StatValue" parent="">
+    <style name="StatValue">
         <item name="android:fontFamily">monospace</item>
         <item name="android:textColor">@color/neon_green</item>
         <item name="android:textSize">22sp</item>
