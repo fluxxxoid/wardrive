@@ -42,8 +42,8 @@ class MapActivity : AppCompatActivity() {
             val ble = dao.allBleWithLocation()
             val track = dao.allTrackPoints()
 
-            val wifiIcon = ContextCompat.getDrawable(this, R.drawable.ic_marker_wifi)
-            val bleIcon = ContextCompat.getDrawable(this, R.drawable.ic_marker_ble)
+            val wifiIcon = ContextCompat.getDrawable(this@MapActivity, R.drawable.ic_marker_wifi)
+            val bleIcon = ContextCompat.getDrawable(this@MapActivity, R.drawable.ic_marker_ble)
 
             wifi.groupBy { it.bssid ?: it.ssid ?: it.id.toString() }
                 .values.forEach { group ->
