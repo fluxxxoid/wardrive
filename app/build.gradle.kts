@@ -16,10 +16,24 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        create("wardrive") {
+            storeFile = rootProject.file("wardrive.keystore")
+            storePassword = "android123"
+            keyAlias = "wardrive"
+            keyPassword = "android123"
+            storeType = "PKCS12"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("wardrive")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("wardrive")
         }
     }
     compileOptions {

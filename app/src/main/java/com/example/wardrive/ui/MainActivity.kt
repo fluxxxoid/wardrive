@@ -81,6 +81,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        try {
+            init()
+        } catch (t: Throwable) {
+            Toast.makeText(this, "Init error: ${t.javaClass.simpleName}: ${t.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun init() {
         setContentView(R.layout.activity_main)
 
         dao = WardriveDatabase.get(this).dao()
