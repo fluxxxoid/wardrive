@@ -26,8 +26,8 @@
             android:orientation="vertical"
             android:background="@drawable/bg_panel"
             android:padding="10dp">
-            <TextView style="@style/StatLabel" android:text="WI-FI" />
-            <TextView android:id="@+id/statWifi" style="@style/StatValue" android:text="0" />
+            <TextView style="@style/StatLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="WI-FI" />
+            <TextView android:id="@+id/statWifi" style="@style/StatValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" />
         </LinearLayout>
 
         <LinearLayout
@@ -38,8 +38,8 @@
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_panel"
             android:padding="10dp">
-            <TextView style="@style/StatLabel" android:text="BLE" />
-            <TextView android:id="@+id/statBle" style="@style/StatValue" android:text="0" />
+            <TextView style="@style/StatLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="BLE" />
+            <TextView android:id="@+id/statBle" style="@style/StatValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" />
         </LinearLayout>
 
         <LinearLayout
@@ -50,8 +50,8 @@
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_panel"
             android:padding="10dp">
-            <TextView style="@style/StatLabel" android:text="TRACK" />
-            <TextView android:id="@+id/statTrack" style="@style/StatValue" android:text="0" />
+            <TextView style="@style/StatLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="TRACK" />
+            <TextView android:id="@+id/statTrack" style="@style/StatValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" />
         </LinearLayout>
 
         <LinearLayout
@@ -62,8 +62,8 @@
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_panel"
             android:padding="10dp">
-            <TextView style="@style/StatLabel" android:text="DIST" />
-            <TextView android:id="@+id/statDist" style="@style/StatValue" android:text="0.00" android:textSize="17sp" />
+            <TextView style="@style/StatLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="DIST" />
+            <TextView android:id="@+id/statDist" style="@style/StatValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0.00" android:textSize="17sp" />
         </LinearLayout>
     </LinearLayout>
 
