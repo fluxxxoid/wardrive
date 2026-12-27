@@ -84,8 +84,31 @@ class MainActivity : AppCompatActivity() {
         try {
             init()
         } catch (t: Throwable) {
-            Toast.makeText(this, "Init error: ${t.javaClass.simpleName}: ${t.message}", Toast.LENGTH_LONG).show()
+            showError(t)
         }
+    }
+
+    private fun showError(t: Throwable) {
+        val root = android.widget.LinearLayout(this)
+        root.orientation = android.widget.LinearLayout.VERTICAL
+
+        val scroll = android.widget.ScrollView(this)
+        val tv = TextView(this)
+        tv.setTextColor(android.graphics.Color.WHITE)
+        tv.textSize = 11f
+        tv.setPadding(40, 40, 40, 40)
+        tv.typeface = android.graphics.Typeface.MONOSPACE
+        tv.text = "INIT ERROR\n\n${t}\n\n${t.stackTraceToString().take(2500)}"
+        scroll.addView(tv)
+
+        val btn = Button(this)
+        btn.text = "RETRY"
+        btn.setOnClickListener { recreate() }
+
+        root.addView(scroll, android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(btn)
+        setContentView(root)
     }
 
     private fun init() {
@@ -168,6 +191,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshLists() {
+        if (!::dao.isInitialized) return
         lifecycleScope.launch {
             wifiItems = dao.recentWifi(500)
             bleItems = dao.recentBle(500)
