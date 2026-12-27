@@ -108,12 +108,13 @@ object Exporter {
     ) {
         context.contentResolver.openOutputStream(uri)?.use { out ->
             OutputStreamWriter(out).use { w ->
+                fun csv(s: String?) = "\"${(s ?: "").replace("\"", "\"\"")}\""
                 w.write("type,timestamp,ssid_or_name,mac,rssi,extra,lat,lon,alt\n")
                 wifi.forEach { s ->
-                    w.write("wifi,${iso(s.timestamp)},\"${(s.ssid ?: "").replace("\"", "\"\"")}",${s.bssid},${s.rssi},\"${(s.capabilities ?: "").replace("\"", "\"\"")},${s.frequency}MHz,${s.latitude ?: ""},${s.longitude ?: ""},${s.altitude ?: ""}\n")
+                    w.write("wifi,${iso(s.timestamp)},${csv(s.ssid)},${s.bssid},${s.rssi},${csv(s.capabilities + " " + s.frequency + "MHz")},,${s.latitude ?: ""},${s.longitude ?: ""},${s.altitude ?: ""}\n")
                 }
                 ble.forEach { d ->
-                    w.write("ble,${iso(d.timestamp)},\"${(d.name ?: "").replace("\"", "\"\"")},${d.address},${d.rssi},\"${(d.serviceUuids ?: "").replace("\"", "\"\"")},,${d.latitude ?: ""},${d.longitude ?: ""},${d.altitude ?: ""}\n")
+                    w.write("ble,${iso(d.timestamp)},${csv(d.name)},${d.address},${d.rssi},${csv(d.serviceUuids)},,${d.latitude ?: ""},${d.longitude ?: ""},${d.altitude ?: ""}\n")
                 }
                 track.forEach { p ->
                     w.write("track,${iso(p.timestamp)},,,,,${p.latitude},${p.longitude},${p.altitude ?: ""}\n")
