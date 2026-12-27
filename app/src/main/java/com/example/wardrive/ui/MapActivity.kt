@@ -55,6 +55,18 @@ class MapActivity : AppCompatActivity() {
         mapView = findViewById(R.id.map)
         mapView.setTileSource(cartoVoyager)
         mapView.setMultiTouchControls(true)
+        mapView.isHorizontalMapRepetitionEnabled = false
+        mapView.isVerticalMapRepetitionEnabled = false
+
+        // offline world map under everything else
+        try {
+            assets.open("world_map.jpg").use { stream ->
+                val bmp = android.graphics.BitmapFactory.decodeStream(stream)
+                if (bmp != null) {
+                    mapView.overlays.add(0, WorldOverlay(bmp))
+                }
+            }
+        } catch (_: Exception) {}
 
         findViewById<Button>(R.id.btnHeat).setOnClickListener {
             val on = it.tag != "on"
@@ -125,6 +137,14 @@ class MapActivity : AppCompatActivity() {
                     heatOverlays.add(poly)
                     mapView.overlays.add(poly)
                 }
+            }
+
+            // current position marker
+            track.lastOrNull()?.let { last ->
+                val meIcon = ContextCompat.getDrawable(this@MapActivity, R.drawable.ic_my_location)
+                addMarker(last.latitude, last.longitude, "GPS",
+                    "current position • acc ±${"%.0f".format(last.accuracy ?: 0f)} m • spd ${"%.1f".format(last.speed ?: 0f)} m/s",
+                    meIcon)
             }
 
             if (track.size > 1) {

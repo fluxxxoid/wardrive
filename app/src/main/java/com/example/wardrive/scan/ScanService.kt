@@ -150,8 +150,9 @@ class ScanService : Service() {
         scanning = true
 
         // Location updates for the track
-        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000L)
-            .setMinUpdateDistanceMeters(5f)
+        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000L)
+            .setMinUpdateIntervalMillis(500L)
+            .setMinUpdateDistanceMeters(2f)
             .build()
         try {
             fusedLocation.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
