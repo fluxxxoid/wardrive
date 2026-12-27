@@ -132,6 +132,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.tabWifi).setOnClickListener { selectTab(Tab.WIFI) }
         findViewById<Button>(R.id.tabBle).setOnClickListener { selectTab(Tab.BLE) }
         findViewById<Button>(R.id.tabTrack).setOnClickListener { selectTab(Tab.TRACK) }
+        selectTab(Tab.WIFI)
 
         refreshLists()
         startStatsLoop()
@@ -141,9 +142,15 @@ class MainActivity : AppCompatActivity() {
         currentTab = tab
         val active = ContextCompat.getColor(this, R.color.neon_cyan)
         val dim = ContextCompat.getColor(this, R.color.text_dim)
-        findViewById<Button>(R.id.tabWifi).setTextColor(if (tab == Tab.WIFI) active else dim)
-        findViewById<Button>(R.id.tabBle).setTextColor(if (tab == Tab.BLE) active else dim)
-        findViewById<Button>(R.id.tabTrack).setTextColor(if (tab == Tab.TRACK) active else dim)
+        fun style(btn: Int, selected: Boolean) {
+            findViewById<Button>(btn).apply {
+                setTextColor(if (selected) active else dim)
+                setBackgroundResource(if (selected) R.drawable.bg_btn_ghost else R.drawable.bg_btn_tab)
+            }
+        }
+        style(R.id.tabWifi, tab == Tab.WIFI)
+        style(R.id.tabBle, tab == Tab.BLE)
+        style(R.id.tabTrack, tab == Tab.TRACK)
         renderList()
         renderChart()
     }
@@ -171,7 +178,11 @@ class MainActivity : AppCompatActivity() {
         try {
             ScanService.start(this)
             scanning = true
-            findViewById<Button>(R.id.btnToggle).text = "STOP"
+            findViewById<Button>(R.id.btnToggle).apply {
+                text = "STOP"
+                setBackgroundResource(R.drawable.bg_btn_stop)
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.neon_magenta))
+            }
         } catch (e: Exception) {
             Toast.makeText(this, "Cannot start scan: ${e.message}", Toast.LENGTH_LONG).show()
         }
@@ -180,7 +191,11 @@ class MainActivity : AppCompatActivity() {
     private fun stopScan() {
         ScanService.stop(this)
         scanning = false
-        findViewById<Button>(R.id.btnToggle).text = "START"
+        findViewById<Button>(R.id.btnToggle).apply {
+            text = "START"
+            setBackgroundResource(R.drawable.bg_btn_primary)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.bg_dark))
+        }
     }
 
     private fun export(format: String) {
@@ -218,7 +233,8 @@ class MainActivity : AppCompatActivity() {
                             ScanItem(
                                 title = (s.ssid ?: s.bssid ?: "hidden") + if (count > 1) "  ×$count" else "",
                                 detail = "BSSID ${s.bssid ?: "?"} • ${s.rssi} dBm • ${band(s.frequency)} ${s.frequency} MHz • ${security(s.capabilities)}",
-                                coords = coords(s.latitude, s.longitude, s.altitude, s.timestamp)
+                                coords = coords(s.latitude, s.longitude, s.altitude, s.timestamp),
+                                rssi = s.rssi
                             )
                         )
                     }
@@ -231,7 +247,8 @@ class MainActivity : AppCompatActivity() {
                             ScanItem(
                                 title = (d.name ?: d.address ?: "BLE device") + if (count > 1) "  ×$count" else "",
                                 detail = "${d.address ?: "?"} • ${d.rssi} dBm • svc ${d.serviceUuids?.split(",")?.size ?: 0} • mfr ${if (d.manufacturerData.isNullOrEmpty()) "-" else "yes"}",
-                                coords = coords(d.latitude, d.longitude, d.altitude, d.timestamp)
+                                coords = coords(d.latitude, d.longitude, d.altitude, d.timestamp),
+                                rssi = d.rssi
                             )
                         )
                     }

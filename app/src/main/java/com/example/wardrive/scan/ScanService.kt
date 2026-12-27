@@ -33,6 +33,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.Tasks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +44,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.TimeUnit
 
 class ScanService : Service() {
 
@@ -156,6 +158,9 @@ class ScanService : Service() {
             .build()
         try {
             fusedLocation.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
+            fusedLocation.lastLocation.addOnSuccessListener { loc ->
+                if (lastLocation == null) lastLocation = loc
+            }
         } catch (e: SecurityException) { /* permission revoked */ }
 
         scope.launch { scanLoop() }
@@ -185,7 +190,7 @@ class ScanService : Service() {
         } catch (e: SecurityException) { emptyList() }
 
         val now = System.currentTimeMillis()
-        val loc = lastLocation
+        val loc = lastLocation ?: lastKnownLocation()
         results.forEach { r ->
             val key = r.BSSID ?: r.SSID ?: return@forEach
             val prev = lastWifiSeen[key]
@@ -227,9 +232,13 @@ class ScanService : Service() {
         catch (e: IllegalStateException) { /* bt off */ }
     }
 
+    private fun lastKnownLocation(): android.location.Location? = try {
+        Tasks.await(fusedLocation.lastLocation, 300, TimeUnit.MILLISECONDS)
+    } catch (e: Exception) { null }
+
     private fun enqueueBle(result: ScanResult) {
         val record = result.scanRecord
-        val loc = lastLocation
+        val loc = lastLocation ?: lastKnownLocation()
         val now = System.currentTimeMillis()
         val key = result.device.address ?: return
         val prev = lastBleSeen[key]

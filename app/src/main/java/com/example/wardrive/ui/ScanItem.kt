@@ -10,7 +10,8 @@ import com.example.wardrive.R
 data class ScanItem(
     val title: String,
     val detail: String,
-    val coords: String
+    val coords: String,
+    val rssi: Int? = null
 )
 
 class ScanItemAdapter(context: android.content.Context) :
@@ -21,7 +22,17 @@ class ScanItemAdapter(context: android.content.Context) :
             .inflate(R.layout.item_scan, parent, false)
         val item = getItem(position) ?: return view
         view.findViewById<TextView>(R.id.tvTitle).text = item.title
-        view.findViewById<TextView>(R.id.tvDetail).text = item.detail
+        val detail = view.findViewById<TextView>(R.id.tvDetail)
+        detail.text = item.detail
+        item.rssi?.let {
+            detail.setTextColor(
+                when {
+                    it >= -60 -> 0xFF39FF13.toInt()
+                    it >= -80 -> 0xFFFFB000.toInt()
+                    else -> 0xFFFF4444.toInt()
+                }
+            )
+        }
         view.findViewById<TextView>(R.id.tvCoords).text = item.coords
         return view
     }
