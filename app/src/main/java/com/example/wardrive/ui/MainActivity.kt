@@ -220,7 +220,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun computeDbSizeKb(): Long {
-        val dbFile = this@MainActivity.databasePath("wardrive.db")
+        val dbFile = this.getDatabasePath("wardrive.db")
         return if (dbFile.exists()) dbFile.length() / 1024 else 0
     }
 
