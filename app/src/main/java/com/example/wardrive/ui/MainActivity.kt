@@ -215,12 +215,12 @@ class MainActivity : AppCompatActivity() {
             dao.clearBle()
             dao.clearTrack()
             refreshLists()
-            Toast.makeText(this, "Database cleared", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@MainActivity, "Database cleared", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun computeDbSizeKb(): Long {
-        val dbFile = File(databasePath("wardrive.db").absolutePath)
+        val dbFile = this@MainActivity.databasePath("wardrive.db")
         return if (dbFile.exists()) dbFile.length() / 1024 else 0
     }
 

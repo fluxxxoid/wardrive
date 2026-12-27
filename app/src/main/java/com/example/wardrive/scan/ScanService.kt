@@ -67,7 +67,7 @@ class ScanService : Service() {
     private val bleBatch = ConcurrentLinkedQueue<BleDevice>()
 
     // Fresh Wi-Fi scan results arrive via SCAN_RESULTS_AVAILABLE_ACTION broadcast.
-    private val wifiScanChannel = Channel<List<WifiScanResult>?>(Channel.UNBOUNDED)
+    private val wifiScanChannel = Channel<List<WifiScanResult>?>(64)
     private val wifiReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent?) {
             if (intent?.action == WifiManager.SCAN_RESULTS_AVAILABLE_ACTION) {
@@ -201,7 +201,7 @@ class ScanService : Service() {
         if (!hasPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)) return emptyList()
 
         // Очистить канал от старых трансляций, запросить новый скан и дождаться свежих результатов.
-        while (wifiScanChannel.poll() != null) {}
+        while (wifiScanChannel.tryReceive() != null) {}
         wm.startScan()
         val results: List<WifiScanResult>? = withTimeoutOrNull(5000) { wifiScanChannel.receive() }
 
