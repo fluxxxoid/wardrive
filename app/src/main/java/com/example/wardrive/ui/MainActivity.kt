@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
 
     private var currentTab = Tab.WIFI
     private var scanning = false
+    private var pendingStartAfterPermissions = false
 
     private var wifiItems = emptyList<WifiScan>()
     private var bleItems = emptyList<com.example.wardrive.data.BleDevice>()
@@ -49,8 +50,12 @@ class MainActivity : AppCompatActivity() {
 
     private val requestPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-            if (grants.values.all { it }) startScan()
-            else Toast.makeText(this, "Location permission is required to scan", Toast.LENGTH_LONG).show()
+            val allGranted = grants.values.all { it }
+            if (pendingStartAfterPermissions) {
+                pendingStartAfterPermissions = false
+                if (allGranted) startScan()
+                else Toast.makeText(this, "Location permission is required to scan", Toast.LENGTH_LONG).show()
+            }
         }
 
     private var pendingExportFormat: String? = null
@@ -138,6 +143,7 @@ class MainActivity : AppCompatActivity() {
 
         refreshLists()
         startStatsLoop()
+        requestPermissionsAtLaunch()
     }
 
     private fun selectTab(tab: Tab) {
@@ -173,7 +179,11 @@ class MainActivity : AppCompatActivity() {
         val needed = requiredPermissions().filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
-        if (needed.isEmpty()) startScan() else requestPermissions.launch(needed.toTypedArray())
+        if (needed.isEmpty()) startScan()
+        else {
+            pendingStartAfterPermissions = true
+            requestPermissions.launch(needed.toTypedArray())
+        }
     }
 
     private fun startScan() {
@@ -197,6 +207,15 @@ class MainActivity : AppCompatActivity() {
             text = "START"
             setBackgroundResource(R.drawable.bg_btn_primary)
             setTextColor(ContextCompat.getColor(this@MainActivity, R.color.bg_dark))
+        }
+    }
+
+    private fun requestPermissionsAtLaunch() {
+        val needed = requiredPermissions().filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (needed.isNotEmpty()) {
+            requestPermissions.launch(needed.toTypedArray())
         }
     }
 
