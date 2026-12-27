@@ -23,16 +23,17 @@ import kotlin.math.roundToInt
 class MapActivity : AppCompatActivity() {
 
     // Carto basemaps (OSM data, allows app usage) — official OSM tiles block apps with 403
+    private val cartoServers = arrayOf("a", "b", "c", "d")
     private val cartoVoyager = object : OnlineTileSourceBase(
         "Carto Voyager", 0, 20, 256, ".png",
-        arrayOf("a", "b", "c", "d"),
+        cartoServers,
         "© OpenStreetMap contributors © CARTO"
     ) {
         override fun getTileURLString(pMapTileIndex: Long): String {
             val zoom = MapTileIndex.getZoom(pMapTileIndex)
             val x = MapTileIndex.getX(pMapTileIndex)
             val y = MapTileIndex.getY(pMapTileIndex)
-            val server = servers[Math.floorMod(x * 31 + y, servers.size)]
+            val server = cartoServers[Math.floorMod(x * 31 + y, cartoServers.size)]
             return "https://$server.basemaps.cartocdn.com/rastertiles/voyager/$zoom/$x/$y.png"
         }
     }
@@ -41,7 +42,7 @@ class MapActivity : AppCompatActivity() {
     private lateinit var dao: com.example.wardrive.data.WardriveDao
 
     private val dotOverlays = mutableListOf<Overlay>()
-    private var heatOverlay: HeatmapOverlay? = null
+    private val heatOverlays = mutableListOf<Overlay>()
     private var trackOverlay: Polyline? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,7 +56,12 @@ class MapActivity : AppCompatActivity() {
         mapView.setTileSource(cartoVoyager)
         mapView.setMultiTouchControls(true)
 
-        findViewById<Button>(R.id.btnHeat).setOnClickListener { toggle(it as Button, heatOverlay) }
+        findViewById<Button>(R.id.btnHeat).setOnClickListener {
+            val on = it.tag != "on"
+            it.tag = if (on) "on" else "off"
+            heatOverlays.forEach { o -> o.isEnabled = on }
+            mapView.invalidate()
+        }
         findViewById<Button>(R.id.btnDots).setOnClickListener {
             val on = (it as Button).tag != "on"
             it.tag = if (on) "on" else "off"
@@ -113,9 +119,12 @@ class MapActivity : AppCompatActivity() {
                     }
                 }
             if (heatCells.isNotEmpty()) {
-                heatOverlay = HeatmapOverlay(heatCells.values.toList())
-                heatOverlay!!.isEnabled = false
-                mapView.overlays.add(heatOverlay)
+                heatCells.values.forEach { (geo, rssi) ->
+                    val poly = Heatmap.circlePolygon(geo, rssi)
+                    poly.isEnabled = false
+                    heatOverlays.add(poly)
+                    mapView.overlays.add(poly)
+                }
             }
 
             if (track.size > 1) {
